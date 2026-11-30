@@ -54,29 +54,31 @@ function ValueHatUI.Init(titleText)
     UICorner.CornerRadius = UDim.new(0, 6)
     UICorner.Parent = MainFrame
 
-    -- 🌟 影片同款：深黑背景微光粒子緩慢漂流動畫
+    -- 🌟 粒子效果層（在 MainFrame 之上、ContentContainer 之下）
     local BgAnimLayer = Instance.new("Frame")
     BgAnimLayer.Name = "BgAnimLayer"
     BgAnimLayer.Parent = MainFrame
     BgAnimLayer.BackgroundTransparency = 1
-    BgAnimLayer.Size = UDim2.new(1, 0, 1, 0)
-    BgAnimLayer.ZIndex = 1
+    BgAnimLayer.Position = UDim2.new(0, 0, 0, TITLE_HEIGHT)
+    BgAnimLayer.Size = UDim2.new(1, 0, 1, -TITLE_HEIGHT)
+    BgAnimLayer.ClipsDescendants = true
+    BgAnimLayer.ZIndex = 2
 
     local rng = Random.new()
     local particles = {}
-    local PARTICLE_COUNT = 14
+    local PARTICLE_COUNT = 22
 
     for i = 1, PARTICLE_COUNT do
-        local pSize = rng:NextInteger(6, 18)
+        local pSize = rng:NextInteger(5, 14)
         local dot = Instance.new("Frame")
         dot.Name = "BgDot_" .. i
         dot.Parent = BgAnimLayer
-        dot.BackgroundColor3 = (i % 3 == 0) and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(120, 175, 255)
-        dot.BackgroundTransparency = rng:NextNumber(0.75, 0.92)
+        dot.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(0, 185, 255) or Color3.fromRGB(140, 200, 255)
+        dot.BackgroundTransparency = rng:NextNumber(0.45, 0.75)
         dot.BorderSizePixel = 0
         dot.Size = UDim2.new(0, pSize, 0, pSize)
-        dot.Position = UDim2.new(rng:NextNumber(0.05, 0.9), 0, rng:NextNumber(0.05, 0.9), 0)
-        dot.ZIndex = 1
+        dot.Position = UDim2.new(0, rng:NextInteger(8, 190), 0, rng:NextInteger(8, 220))
+        dot.ZIndex = 2
 
         local dotCorner = Instance.new("UICorner")
         dotCorner.CornerRadius = UDim.new(1, 0)
@@ -84,11 +86,11 @@ function ValueHatUI.Init(titleText)
 
         table.insert(particles, {
             ui = dot,
-            vx = rng:NextNumber(-10, 10),
-            vy = rng:NextNumber(-12, -4),
+            vx = rng:NextNumber(-14, 14),
+            vy = rng:NextNumber(-18, -6),
             baseTrans = dot.BackgroundTransparency,
             phase = rng:NextNumber(0, math.pi * 2),
-            speed = rng:NextNumber(1.2, 2.5)
+            speed = rng:NextNumber(1.5, 3.2)
         })
     end
 
@@ -97,30 +99,30 @@ function ValueHatUI.Init(titleText)
         while MainFrame.Parent do
             local dt = RunService.RenderStepped:Wait()
             elapsed += dt
-            local w = math.max(MainFrame.AbsoluteSize.X, 1)
-            local h = math.max(MainFrame.AbsoluteSize.Y, 1)
+            local w = math.max(BgAnimLayer.AbsoluteSize.X, 1)
+            local h = math.max(BgAnimLayer.AbsoluteSize.Y, 1)
 
             for _, p in ipairs(particles) do
                 local curX = p.ui.Position.X.Offset + p.vx * dt
                 local curY = p.ui.Position.Y.Offset + p.vy * dt
 
-                if curY < -20 then
-                    curY = h + 10
-                    curX = rng:NextNumber(0, w)
-                elseif curY > h + 20 then
-                    curY = -10
-                    curX = rng:NextNumber(0, w)
+                if curY < -16 then
+                    curY = h + 8
+                    curX = rng:NextNumber(4, math.max(w - 4, 8))
+                elseif curY > h + 16 then
+                    curY = -8
+                    curX = rng:NextNumber(4, math.max(w - 4, 8))
                 end
 
-                if curX < -20 then
-                    curX = w + 10
-                elseif curX > w + 20 then
-                    curX = -10
+                if curX < -16 then
+                    curX = w + 8
+                elseif curX > w + 16 then
+                    curX = -8
                 end
 
                 p.ui.Position = UDim2.new(0, curX, 0, curY)
-                local wave = math.sin(elapsed * p.speed + p.phase) * 0.1
-                p.ui.BackgroundTransparency = math.clamp(p.baseTrans + wave, 0.65, 0.96)
+                local wave = math.sin(elapsed * p.speed + p.phase) * 0.15
+                p.ui.BackgroundTransparency = math.clamp(p.baseTrans + wave, 0.35, 0.85)
             end
         end
     end)
@@ -136,7 +138,7 @@ function ValueHatUI.Init(titleText)
     TitleBar.BackgroundColor3 = Color3.fromRGB(16, 24, 44)
     TitleBar.BackgroundTransparency = 0
     TitleBar.Size = UDim2.new(1, 0, 0, TITLE_HEIGHT)
-    TitleBar.ZIndex = 2
+    TitleBar.ZIndex = 4
 
     local TitleCorner = Instance.new("UICorner")
     TitleCorner.CornerRadius = UDim.new(0, 6)
@@ -158,7 +160,7 @@ function ValueHatUI.Init(titleText)
     TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
     TitleLabel.TextScaled = true -- 🌟 標題保持自動縮放
     TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-    TitleLabel.ZIndex = 3
+    TitleLabel.ZIndex = 5
 
     local function syncShadow(targetSize)
         Shadow.Position = UDim2.new(MainFrame.Position.X.Scale, MainFrame.Position.X.Offset - 25, MainFrame.Position.Y.Scale, MainFrame.Position.Y.Offset - 25)
@@ -188,7 +190,7 @@ function ValueHatUI.Init(titleText)
     ContentContainer.Position = UDim2.new(0, 0, 0, TITLE_HEIGHT)
     ContentContainer.Size = UDim2.new(1, 0, 1, -TITLE_HEIGHT)
     ContentContainer.ClipsDescendants = false
-    ContentContainer.ZIndex = 2
+    ContentContainer.ZIndex = 3
 
     local ToggleCollapseBtn = Instance.new("TextButton")
     ToggleCollapseBtn.Parent = TitleBar
@@ -200,7 +202,7 @@ function ValueHatUI.Init(titleText)
     ToggleCollapseBtn.Text = "-"
     ToggleCollapseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
     ToggleCollapseBtn.TextSize = 14
-    ToggleCollapseBtn.ZIndex = 3
+    ToggleCollapseBtn.ZIndex = 5
 
     local TCBRCorner = Instance.new("UICorner")
     TCBRCorner.CornerRadius = UDim.new(0, 4)
@@ -241,7 +243,7 @@ function ValueHatUI.Init(titleText)
         btnContainer.BackgroundColor3 = Color3.fromRGB(16, 28, 52)
         btnContainer.Position = UDim2.new(0.05, 0, 0, nextYPos)
         btnContainer.Size = UDim2.new(0.9, 0, 0, compHeight)
-        btnContainer.ZIndex = 2
+        btnContainer.ZIndex = 4
 
         local containerCorner = Instance.new("UICorner")
         containerCorner.CornerRadius = UDim.new(0, 4)
@@ -263,7 +265,7 @@ function ValueHatUI.Init(titleText)
         btn.TextColor3 = Color3.fromRGB(255, 255, 255)
         btn.TextScaled = false
         btn.TextSize = 15
-        btn.ZIndex = 3
+        btn.ZIndex = 5
 
         btn.MouseButton1Click:Connect(function()
             local flashInfo = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -287,7 +289,7 @@ function ValueHatUI.Init(titleText)
         toggleFrame.BackgroundColor3 = Color3.fromRGB(16, 28, 52)
         toggleFrame.Position = UDim2.new(0.05, 0, 0, nextYPos)
         toggleFrame.Size = UDim2.new(0.9, 0, 0, compHeight)
-        toggleFrame.ZIndex = 2
+        toggleFrame.ZIndex = 4
 
         local tfCorner = Instance.new("UICorner")
         tfCorner.CornerRadius = UDim.new(0, 4)
@@ -309,7 +311,7 @@ function ValueHatUI.Init(titleText)
         label.TextScaled = false
         label.TextSize = 15
         label.TextXAlignment = Enum.TextXAlignment.Left
-        label.ZIndex = 3
+        label.ZIndex = 5
 
         local switchBg = Instance.new("Frame")
         switchBg.Parent = toggleFrame
@@ -317,7 +319,7 @@ function ValueHatUI.Init(titleText)
         switchBg.BorderSizePixel = 0
         switchBg.Position = UDim2.new(1, -38, 0.5, -9)
         switchBg.Size = UDim2.new(0, 32, 0, 18)
-        switchBg.ZIndex = 3
+        switchBg.ZIndex = 5
 
         local sbCorner = Instance.new("UICorner")
         sbCorner.CornerRadius = UDim.new(1, 0)
@@ -329,7 +331,7 @@ function ValueHatUI.Init(titleText)
         knob.BorderSizePixel = 0
         knob.Position = UDim2.new(0, 2, 0.5, -7)
         knob.Size = UDim2.new(0, 14, 0, 14)
-        knob.ZIndex = 4
+        knob.ZIndex = 6
 
         local knobCorner = Instance.new("UICorner")
         knobCorner.CornerRadius = UDim.new(1, 0)
@@ -341,7 +343,7 @@ function ValueHatUI.Init(titleText)
         clickBtn.BackgroundTransparency = 1
         clickBtn.Size = UDim2.new(1, 0, 1, 0)
         clickBtn.Text = ""
-        clickBtn.ZIndex = 5
+        clickBtn.ZIndex = 7
 
         clickBtn.MouseButton1Click:Connect(function()
             state = not state
@@ -375,7 +377,7 @@ function ValueHatUI.Init(titleText)
         dropFrame.Position = UDim2.new(0.05, 0, 0, nextYPos)
         dropFrame.Size = UDim2.new(0.9, 0, 0, compHeight)
         dropFrame.ClipsDescendants = false
-        dropFrame.ZIndex = 5
+        dropFrame.ZIndex = 6
 
         local dfCorner = Instance.new("UICorner")
         dfCorner.CornerRadius = UDim.new(0, 4)
@@ -397,7 +399,7 @@ function ValueHatUI.Init(titleText)
         label.TextScaled = false
         label.TextSize = 15
         label.TextXAlignment = Enum.TextXAlignment.Left
-        label.ZIndex = 6
+        label.ZIndex = 7
 
         local arrow = Instance.new("TextLabel")
         arrow.Parent = dropFrame
@@ -408,7 +410,7 @@ function ValueHatUI.Init(titleText)
         arrow.Text = "▼"
         arrow.TextColor3 = Color3.fromRGB(255, 255, 255)
         arrow.TextSize = 15
-        arrow.ZIndex = 6
+        arrow.ZIndex = 7
 
         local isOpen = false
         local optionHeight = 28
@@ -429,7 +431,7 @@ function ValueHatUI.Init(titleText)
         listContainer.ScrollingDirection = Enum.ScrollingDirection.Y
         listContainer.AutomaticCanvasSize = Enum.AutomaticSize.None
         listContainer.Visible = false
-        listContainer.ZIndex = 10
+        listContainer.ZIndex = 12
 
         local listStroke = Instance.new("UIStroke")
         listStroke.Parent = listContainer
@@ -453,7 +455,7 @@ function ValueHatUI.Init(titleText)
             optBtn.TextScaled = false
             optBtn.TextSize = 15
             optBtn.LayoutOrder = i
-            optBtn.ZIndex = 11
+            optBtn.ZIndex = 13
 
             local optCorner = Instance.new("UICorner")
             optCorner.CornerRadius = UDim.new(0, 3)
@@ -475,7 +477,7 @@ function ValueHatUI.Init(titleText)
         mainBtn.BackgroundTransparency = 1
         mainBtn.Size = UDim2.new(1, 0, 0, 30)
         mainBtn.Text = ""
-        mainBtn.ZIndex = 7
+        mainBtn.ZIndex = 8
 
         mainBtn.MouseButton1Click:Connect(function()
             isOpen = not isOpen
@@ -507,7 +509,7 @@ function ValueHatUI.Init(titleText)
         sliderFrame.BackgroundColor3 = Color3.fromRGB(16, 28, 52)
         sliderFrame.Position = UDim2.new(0.05, 0, 0, nextYPos)
         sliderFrame.Size = UDim2.new(0.9, 0, 0, compHeight)
-        sliderFrame.ZIndex = 2
+        sliderFrame.ZIndex = 4
 
         local sfCorner = Instance.new("UICorner")
         sfCorner.CornerRadius = UDim.new(0, 4)
@@ -529,7 +531,7 @@ function ValueHatUI.Init(titleText)
         label.TextScaled = false
         label.TextSize = 15
         label.TextXAlignment = Enum.TextXAlignment.Left
-        label.ZIndex = 3
+        label.ZIndex = 5
 
         local track = Instance.new("Frame")
         track.Parent = sliderFrame
@@ -537,7 +539,7 @@ function ValueHatUI.Init(titleText)
         track.BorderSizePixel = 0
         track.Position = UDim2.new(0, 10, 0, 24)
         track.Size = UDim2.new(1, -20, 0, 6)
-        track.ZIndex = 3
+        track.ZIndex = 5
 
         local trackCorner = Instance.new("UICorner")
         trackCorner.CornerRadius = UDim.new(1, 0)
@@ -549,7 +551,7 @@ function ValueHatUI.Init(titleText)
         fill.BorderSizePixel = 0
         local initialPercent = (default - min) / (max - min)
         fill.Size = UDim2.new(initialPercent, 0, 1, 0)
-        fill.ZIndex = 4
+        fill.ZIndex = 6
 
         local fillCorner = Instance.new("UICorner")
         fillCorner.CornerRadius = UDim.new(1, 0)
@@ -562,7 +564,7 @@ function ValueHatUI.Init(titleText)
         sliderKnob.AnchorPoint = Vector2.new(0.5, 0.5)
         sliderKnob.Position = UDim2.new(initialPercent, 0, 0.5, 0)
         sliderKnob.Size = UDim2.new(0, 14, 0, 14)
-        sliderKnob.ZIndex = 5
+        sliderKnob.ZIndex = 7
 
         local knobCorner = Instance.new("UICorner")
         knobCorner.CornerRadius = UDim.new(1, 0)
@@ -611,7 +613,7 @@ function ValueHatUI.Init(titleText)
         inputFrame.BackgroundColor3 = Color3.fromRGB(16, 28, 52)
         inputFrame.Position = UDim2.new(0.05, 0, 0, nextYPos)
         inputFrame.Size = UDim2.new(0.9, 0, 0, compHeight)
-        inputFrame.ZIndex = 2
+        inputFrame.ZIndex = 4
 
         local ifCorner = Instance.new("UICorner")
         ifCorner.CornerRadius = UDim.new(0, 4)
@@ -633,7 +635,7 @@ function ValueHatUI.Init(titleText)
         titleLabel.TextScaled = false
         titleLabel.TextSize = 15
         titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-        titleLabel.ZIndex = 3
+        titleLabel.ZIndex = 5
 
         local textBox = Instance.new("TextBox")
         textBox.Parent = inputFrame
@@ -649,7 +651,7 @@ function ValueHatUI.Init(titleText)
         textBox.TextScaled = false
         textBox.TextSize = 15
         textBox.TextXAlignment = Enum.TextXAlignment.Left
-        textBox.ZIndex = 3
+        textBox.ZIndex = 5
 
         local tbCorner = Instance.new("UICorner")
         tbCorner.CornerRadius = UDim.new(0, 3)
@@ -671,7 +673,7 @@ function ValueHatUI.Init(titleText)
         statusContainer.BackgroundColor3 = Color3.fromRGB(14, 22, 40)
         statusContainer.Position = UDim2.new(0.05, 0, 0, nextYPos)
         statusContainer.Size = UDim2.new(0.9, 0, 0, compHeight)
-        statusContainer.ZIndex = 2
+        statusContainer.ZIndex = 4
 
         local scCorner = Instance.new("UICorner")
         scCorner.CornerRadius = UDim.new(0, 4)
@@ -694,7 +696,7 @@ function ValueHatUI.Init(titleText)
         statusLabel.TextScaled = false
         statusLabel.TextSize = 15
         statusLabel.TextXAlignment = Enum.TextXAlignment.Left
-        statusLabel.ZIndex = 3
+        statusLabel.ZIndex = 5
 
         updateWindowHeight(compHeight)
         nextYPos = nextYPos + compHeight + 6
