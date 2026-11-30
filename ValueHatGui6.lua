@@ -54,7 +54,7 @@ function ValueHatUI.Init(titleText)
     UICorner.CornerRadius = UDim.new(0, 6)
     UICorner.Parent = MainFrame
 
-    -- 🌟 順暢流動粒子層（限制 dt 波動、頂部淡出、無縫循環）
+    -- 🌟 順暢流動粒子 + 旋轉 Emoji（⚡📃💎）層
     local BgAnimLayer = Instance.new("Frame")
     BgAnimLayer.Name = "BgAnimLayer"
     BgAnimLayer.Parent = MainFrame
@@ -66,20 +66,20 @@ function ValueHatUI.Init(titleText)
 
     local rng = Random.new()
     local particles = {}
-    local PARTICLE_COUNT = 22
+    local PARTICLE_COUNT = 18
+
+    local initW = math.max(BgAnimLayer.AbsoluteSize.X, 200)
+    local initH = math.max(BgAnimLayer.AbsoluteSize.Y, 120)
 
     for i = 1, PARTICLE_COUNT do
-        local pSize = rng:NextInteger(5, 13)
+        local pSize = rng:NextInteger(5, 12)
         local dot = Instance.new("Frame")
         dot.Name = "BgDot_" .. i
         dot.Parent = BgAnimLayer
         dot.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(0, 185, 255) or Color3.fromRGB(140, 200, 255)
-        dot.BackgroundTransparency = rng:NextNumber(0.45, 0.72)
+        dot.BackgroundTransparency = rng:NextNumber(0.5, 0.75)
         dot.BorderSizePixel = 0
         dot.Size = UDim2.new(0, pSize, 0, pSize)
-
-        local initW = math.max(BgAnimLayer.AbsoluteSize.X, 200)
-        local initH = math.max(BgAnimLayer.AbsoluteSize.Y, 120)
         dot.Position = UDim2.new(0, rng:NextInteger(4, initW - 8), 0, rng:NextInteger(4, initH - 8))
         dot.ZIndex = 2
 
@@ -91,12 +91,49 @@ function ValueHatUI.Init(titleText)
         if math.abs(dirX) < 0.25 then dirX = 0.35 end
 
         table.insert(particles, {
+            kind = "dot",
             ui = dot,
             vx = dirX * rng:NextNumber(24, 42),
             vy = -rng:NextNumber(30, 48),
+            rotSpeed = 0,
             baseTrans = dot.BackgroundTransparency,
             phase = rng:NextNumber(0, math.pi * 2),
             speed = rng:NextNumber(1.4, 2.6)
+        })
+    end
+
+    local emojiList = {"⚡", "📃", "💎"}
+    local EMOJI_COUNT = 9
+
+    for i = 1, EMOJI_COUNT do
+        local eSize = rng:NextInteger(14, 20)
+        local icon = Instance.new("TextLabel")
+        icon.Name = "BgEmoji_" .. i
+        icon.Parent = BgAnimLayer
+        icon.BackgroundTransparency = 1
+        icon.Text = emojiList[((i - 1) % #emojiList) + 1]
+        icon.TextColor3 = Color3.fromRGB(255, 255, 255)
+        icon.TextScaled = true
+        icon.TextTransparency = rng:NextNumber(0.25, 0.5)
+        icon.Size = UDim2.new(0, eSize, 0, eSize)
+        icon.Position = UDim2.new(0, rng:NextInteger(8, initW - 20), 0, rng:NextInteger(8, initH - 20))
+        icon.Rotation = rng:NextInteger(0, 360)
+        icon.ZIndex = 2
+
+        local dirX = rng:NextNumber(-1, 1)
+        if math.abs(dirX) < 0.2 then dirX = -0.35 end
+
+        local spinDir = (i % 2 == 0) and 1 or -1
+
+        table.insert(particles, {
+            kind = "emoji",
+            ui = icon,
+            vx = dirX * rng:NextNumber(22, 38),
+            vy = -rng:NextNumber(28, 44),
+            rotSpeed = spinDir * rng:NextNumber(65, 145),
+            baseTrans = icon.TextTransparency,
+            phase = rng:NextNumber(0, math.pi * 2),
+            speed = rng:NextNumber(1.3, 2.4)
         })
     end
 
@@ -113,20 +150,24 @@ function ValueHatUI.Init(titleText)
                 local curX = p.ui.Position.X.Offset + p.vx * dt
                 local curY = p.ui.Position.Y.Offset + p.vy * dt
 
-                if curY <= -p.ui.Size.Y.Offset then
+                if curY <= -p.ui.Size.Y.Offset - 4 then
                     curY = h + 4
-                    curX = rng:NextNumber(4, math.max(w - 8, 8))
-                elseif curY > h + 12 then
+                    curX = rng:NextNumber(4, math.max(w - 16, 8))
+                elseif curY > h + 14 then
                     curY = -4
                 end
 
-                if curX < -12 then
+                if curX < -16 then
                     curX = w + 4
-                elseif curX > w + 12 then
+                elseif curX > w + 16 then
                     curX = -4
                 end
 
                 p.ui.Position = UDim2.new(0, curX, 0, curY)
+
+                if p.rotSpeed ~= 0 then
+                    p.ui.Rotation = (p.ui.Rotation + p.rotSpeed * dt) % 360
+                end
 
                 local topFade = 0
                 if curY < 16 then
@@ -134,7 +175,11 @@ function ValueHatUI.Init(titleText)
                 end
 
                 local wave = math.sin(elapsed * p.speed + p.phase) * 0.1
-                p.ui.BackgroundTransparency = math.clamp(p.baseTrans + wave + topFade, 0.38, 0.95)
+                if p.kind == "emoji" then
+                    p.ui.TextTransparency = math.clamp(p.baseTrans + wave + topFade, 0.2, 0.92)
+                else
+                    p.ui.BackgroundTransparency = math.clamp(p.baseTrans + wave + topFade, 0.38, 0.95)
+                end
             end
         end
     end)
