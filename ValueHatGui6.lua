@@ -41,7 +41,7 @@ function ValueHatUI.Init(titleText)
     MainFrame.Name = "MainFrame"
     MainFrame.Parent = ScreenGui
     MainFrame.BackgroundColor3 = Color3.fromRGB(10, 14, 26)
-    MainFrame.BackgroundTransparency = 0
+    MainFrame.BackgroundTransparency = 0.08
     MainFrame.BorderSizePixel = 0
     MainFrame.Position = UDim2.new(0.5, -110, 0.5, -INITIAL_HEIGHT / 2)
     MainFrame.Size = UDim2.new(0, 220, 0, INITIAL_HEIGHT)
@@ -142,7 +142,7 @@ function ValueHatUI.Init(titleText)
     local TitleBar = Instance.new("Frame")
     TitleBar.Parent = MainFrame
     TitleBar.BackgroundColor3 = Color3.fromRGB(16, 24, 44)
-    TitleBar.BackgroundTransparency = 0
+    TitleBar.BackgroundTransparency = 0.15
     TitleBar.Size = UDim2.new(1, 0, 0, TITLE_HEIGHT)
     TitleBar.ZIndex = 4
 
@@ -201,7 +201,7 @@ function ValueHatUI.Init(titleText)
     local ToggleCollapseBtn = Instance.new("TextButton")
     ToggleCollapseBtn.Parent = TitleBar
     ToggleCollapseBtn.BackgroundColor3 = Color3.fromRGB(20, 60, 130)
-    ToggleCollapseBtn.BackgroundTransparency = 0
+    ToggleCollapseBtn.BackgroundTransparency = 0.2
     ToggleCollapseBtn.Position = UDim2.new(1, -26, 0.5, -10)
     ToggleCollapseBtn.Size = UDim2.new(0, 20, 0, 20)
     ToggleCollapseBtn.Font = Enum.Font.GothamBold
@@ -247,6 +247,7 @@ function ValueHatUI.Init(titleText)
         btnContainer.Name = name .. "_Container"
         btnContainer.Parent = ContentContainer
         btnContainer.BackgroundColor3 = Color3.fromRGB(16, 28, 52)
+        btnContainer.BackgroundTransparency = 0.4
         btnContainer.Position = UDim2.new(0.05, 0, 0, nextYPos)
         btnContainer.Size = UDim2.new(0.9, 0, 0, compHeight)
         btnContainer.ZIndex = 4
@@ -276,9 +277,15 @@ function ValueHatUI.Init(titleText)
         btn.MouseButton1Click:Connect(function()
             local flashInfo = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
             local resetInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-            TweenService:Create(btnContainer, flashInfo, {BackgroundColor3 = Color3.fromRGB(0, 140, 255)}):Play()
+            TweenService:Create(btnContainer, flashInfo, {
+                BackgroundColor3 = Color3.fromRGB(0, 140, 255),
+                BackgroundTransparency = 0.2
+            }):Play()
             task.delay(0.1, function()
-                TweenService:Create(btnContainer, resetInfo, {BackgroundColor3 = Color3.fromRGB(16, 28, 52)}):Play()
+                TweenService:Create(btnContainer, resetInfo, {
+                    BackgroundColor3 = Color3.fromRGB(16, 28, 52),
+                    BackgroundTransparency = 0.4
+                }):Play()
             end)
             if callback then callback() end
         end)
@@ -293,6 +300,7 @@ function ValueHatUI.Init(titleText)
         toggleFrame.Name = name
         toggleFrame.Parent = ContentContainer
         toggleFrame.BackgroundColor3 = Color3.fromRGB(16, 28, 52)
+        toggleFrame.BackgroundTransparency = 0.4
         toggleFrame.Position = UDim2.new(0.05, 0, 0, nextYPos)
         toggleFrame.Size = UDim2.new(0.9, 0, 0, compHeight)
         toggleFrame.ZIndex = 4
@@ -322,6 +330,7 @@ function ValueHatUI.Init(titleText)
         local switchBg = Instance.new("Frame")
         switchBg.Parent = toggleFrame
         switchBg.BackgroundColor3 = Color3.fromRGB(24, 40, 70)
+        switchBg.BackgroundTransparency = 0.25
         switchBg.BorderSizePixel = 0
         switchBg.Position = UDim2.new(1, -38, 0.5, -9)
         switchBg.Size = UDim2.new(0, 32, 0, 18)
@@ -380,6 +389,7 @@ function ValueHatUI.Init(titleText)
         dropFrame.Name = name
         dropFrame.Parent = ContentContainer
         dropFrame.BackgroundColor3 = Color3.fromRGB(16, 28, 52)
+        dropFrame.BackgroundTransparency = 0.4
         dropFrame.Position = UDim2.new(0.05, 0, 0, nextYPos)
         dropFrame.Size = UDim2.new(0.9, 0, 0, compHeight)
         dropFrame.ClipsDescendants = false
@@ -429,6 +439,7 @@ function ValueHatUI.Init(titleText)
         local listContainer = Instance.new("ScrollingFrame")
         listContainer.Parent = dropFrame
         listContainer.BackgroundColor3 = Color3.fromRGB(14, 24, 44)
+        listContainer.BackgroundTransparency = 0.2
         listContainer.BorderSizePixel = 0
         listContainer.Position = UDim2.new(0, 0, 0, 30)
         listContainer.Size = UDim2.new(1, 0, 0, 0)
@@ -453,6 +464,7 @@ function ValueHatUI.Init(titleText)
             local optBtn = Instance.new("TextButton")
             optBtn.Parent = listContainer
             optBtn.BackgroundColor3 = Color3.fromRGB(22, 38, 68)
+            optBtn.BackgroundTransparency = 0.3
             optBtn.BorderSizePixel = 0
             optBtn.Size = UDim2.new(1, -6, 0, optionHeight - 2)
             optBtn.Font = Enum.Font.Gotham
@@ -513,6 +525,7 @@ function ValueHatUI.Init(titleText)
         sliderFrame.Name = name
         sliderFrame.Parent = ContentContainer
         sliderFrame.BackgroundColor3 = Color3.fromRGB(16, 28, 52)
+        sliderFrame.BackgroundTransparency = 0.4
         sliderFrame.Position = UDim2.new(0.05, 0, 0, nextYPos)
         sliderFrame.Size = UDim2.new(0.9, 0, 0, compHeight)
         sliderFrame.ZIndex = 4
@@ -542,6 +555,7 @@ function ValueHatUI.Init(titleText)
         local track = Instance.new("Frame")
         track.Parent = sliderFrame
         track.BackgroundColor3 = Color3.fromRGB(24, 40, 70)
+        track.BackgroundTransparency = 0.25
         track.BorderSizePixel = 0
         track.Position = UDim2.new(0, 10, 0, 24)
         track.Size = UDim2.new(1, -20, 0, 6)
@@ -617,6 +631,7 @@ function ValueHatUI.Init(titleText)
         inputFrame.Name = name
         inputFrame.Parent = ContentContainer
         inputFrame.BackgroundColor3 = Color3.fromRGB(16, 28, 52)
+        inputFrame.BackgroundTransparency = 0.4
         inputFrame.Position = UDim2.new(0.05, 0, 0, nextYPos)
         inputFrame.Size = UDim2.new(0.9, 0, 0, compHeight)
         inputFrame.ZIndex = 4
@@ -646,6 +661,7 @@ function ValueHatUI.Init(titleText)
         local textBox = Instance.new("TextBox")
         textBox.Parent = inputFrame
         textBox.BackgroundColor3 = Color3.fromRGB(12, 20, 38)
+        textBox.BackgroundTransparency = 0.35
         textBox.BorderSizePixel = 0
         textBox.Position = UDim2.new(0, 6, 0, 20)
         textBox.Size = UDim2.new(1, -12, 0, 20)
@@ -677,6 +693,7 @@ function ValueHatUI.Init(titleText)
         statusContainer.Name = name .. "_Container"
         statusContainer.Parent = ContentContainer
         statusContainer.BackgroundColor3 = Color3.fromRGB(14, 22, 40)
+        statusContainer.BackgroundTransparency = 0.45
         statusContainer.Position = UDim2.new(0.05, 0, 0, nextYPos)
         statusContainer.Size = UDim2.new(0.9, 0, 0, compHeight)
         statusContainer.ZIndex = 4
