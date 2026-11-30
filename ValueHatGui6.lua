@@ -54,7 +54,7 @@ function ValueHatUI.Init(titleText)
     UICorner.CornerRadius = UDim.new(0, 6)
     UICorner.Parent = MainFrame
 
-    -- 🌟 順暢流動粒子 + 穩定旋轉 Emoji（⚡📃💎，左右反彈，頂部慢慢淡出）
+    -- 🌟 均勻鋪滿粒子 + 旋轉 Emoji（固定直欄，只往上飄，頂部慢慢淡出）
     local BgAnimLayer = Instance.new("Frame")
     BgAnimLayer.Name = "BgAnimLayer"
     BgAnimLayer.Parent = MainFrame
@@ -67,9 +67,34 @@ function ValueHatUI.Init(titleText)
     local rng = Random.new()
     local particles = {}
     local PARTICLE_COUNT = 18
+    local EMOJI_COUNT = 9
+    local TOTAL = PARTICLE_COUNT + EMOJI_COUNT
+    local GUI_WIDTH = 220
+    local lastH = 20
 
-    local initW = math.max(BgAnimLayer.AbsoluteSize.X, 200)
-    local initH = math.max(BgAnimLayer.AbsoluteSize.Y, 120)
+    -- 洗牌：X 與 Y 各自獨立配位，保證平均分佈、不聚堆
+    local function shuffled(n)
+        local t = {}
+        for i = 1, n do t[i] = i end
+        for i = n, 2, -1 do
+            local j = rng:NextInteger(1, i)
+            t[i], t[j] = t[j], t[i]
+        end
+        return t
+    end
+
+    local xSlots = shuffled(TOTAL)
+    local ySlots = shuffled(TOTAL)
+
+    local function slotX(idx, size)
+        local slotW = GUI_WIDTH / TOTAL
+        local x = (xSlots[idx] - 0.5) * slotW - size / 2
+        return math.clamp(x, 0, GUI_WIDTH - size)
+    end
+
+    local function slotYFrac(idx)
+        return (ySlots[idx] - 0.5) / TOTAL
+    end
 
     for i = 1, PARTICLE_COUNT do
         local pSize = rng:NextInteger(5, 12)
@@ -80,20 +105,17 @@ function ValueHatUI.Init(titleText)
         dot.BackgroundTransparency = rng:NextNumber(0.5, 0.75)
         dot.BorderSizePixel = 0
         dot.Size = UDim2.new(0, pSize, 0, pSize)
-        dot.Position = UDim2.new(0, rng:NextInteger(4, initW - 8), 0, rng:NextInteger(4, initH - 8))
+        dot.Position = UDim2.new(0, slotX(i, pSize), 0, slotYFrac(i) * lastH)
         dot.ZIndex = 2
 
         local dotCorner = Instance.new("UICorner")
         dotCorner.CornerRadius = UDim.new(1, 0)
         dotCorner.Parent = dot
 
-        local dirX = rng:NextNumber(-1, 1)
-        if math.abs(dirX) < 0.25 then dirX = 0.35 end
-
         table.insert(particles, {
             kind = "dot",
             ui = dot,
-            vx = dirX * rng:NextNumber(24, 42),
+            x = slotX(i, pSize),
             vy = -rng:NextNumber(30, 48),
             rotSpeed = 0,
             baseTrans = dot.BackgroundTransparency,
@@ -103,9 +125,9 @@ function ValueHatUI.Init(titleText)
     end
 
     local emojiList = {"⚡", "📃", "💎"}
-    local EMOJI_COUNT = 9
 
     for i = 1, EMOJI_COUNT do
+        local idx = PARTICLE_COUNT + i
         local eSize = rng:NextInteger(14, 20)
         local icon = Instance.new("TextLabel")
         icon.Name = "BgEmoji_" .. i
@@ -117,19 +139,16 @@ function ValueHatUI.Init(titleText)
         local stableTrans = rng:NextNumber(0.25, 0.42)
         icon.TextTransparency = stableTrans
         icon.Size = UDim2.new(0, eSize, 0, eSize)
-        icon.Position = UDim2.new(0, rng:NextInteger(8, initW - 20), 0, rng:NextInteger(8, initH - 20))
+        icon.Position = UDim2.new(0, slotX(idx, eSize), 0, slotYFrac(idx) * lastH)
         icon.Rotation = rng:NextInteger(0, 360)
         icon.ZIndex = 2
-
-        local dirX = rng:NextNumber(-1, 1)
-        if math.abs(dirX) < 0.2 then dirX = -0.35 end
 
         local spinDir = (i % 2 == 0) and 1 or -1
 
         table.insert(particles, {
             kind = "emoji",
             ui = icon,
-            vx = dirX * rng:NextNumber(22, 38),
+            x = slotX(idx, eSize),
             vy = -rng:NextNumber(28, 44),
             rotSpeed = spinDir * rng:NextNumber(65, 145),
             baseTrans = stableTrans,
@@ -144,40 +163,36 @@ function ValueHatUI.Init(titleText)
             local rawDt = RunService.RenderStepped:Wait()
             local dt = math.min(rawDt, 0.05)
             elapsed += dt
-            local w = math.max(BgAnimLayer.AbsoluteSize.X, 1)
             local h = math.max(BgAnimLayer.AbsoluteSize.Y, 1)
 
+            -- 視窗長高時，Y 位置按比例拉開，維持均勻鋪滿
+            if h > 40 and math.abs(h - lastH) > 0.5 then
+                local ratio = h / lastH
+                for _, p in ipairs(particles) do
+                    p.ui.Position = UDim2.new(0, p.x, 0, p.ui.Position.Y.Offset * ratio)
+                end
+                lastH = h
+            end
+
+            local span = h + 18
+
             for _, p in ipairs(particles) do
-                local curX = p.ui.Position.X.Offset + p.vx * dt
                 local curY = p.ui.Position.Y.Offset + p.vy * dt
 
+                -- 循環包覆：保留原本的間距，不會在底部或頂部聚堆
                 if curY <= -p.ui.Size.Y.Offset - 4 then
-                    curY = h + 4
-                    curX = rng:NextNumber(4, math.max(w - 16, 8))
+                    curY += span
                 elseif curY > h + 14 then
-                    curY = -4
+                    curY -= span
                 end
 
-                -- 🏀 左右邊緣反彈
-                local pw = p.ui.Size.X.Offset
-                if curX <= 0 then
-                    curX = 0
-                    p.vx = math.abs(p.vx)
-                    p.rotSpeed = -p.rotSpeed
-                elseif curX >= w - pw then
-                    curX = w - pw
-                    p.vx = -math.abs(p.vx)
-                    p.rotSpeed = -p.rotSpeed
-                end
-
-                p.ui.Position = UDim2.new(0, curX, 0, curY)
+                p.ui.Position = UDim2.new(0, p.x, 0, curY)
 
                 if p.rotSpeed ~= 0 then
                     p.ui.Rotation = (p.ui.Rotation + p.rotSpeed * dt) % 360
                 end
 
                 if p.kind == "emoji" then
-                    -- 只在靠近頂部（curY < 28）時慢慢淡出，平常不閃爍
                     local fadeZone = 28
                     if curY < fadeZone then
                         local t = 1 - math.clamp(curY / fadeZone, 0, 1)
