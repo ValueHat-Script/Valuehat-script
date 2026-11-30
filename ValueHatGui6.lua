@@ -54,7 +54,7 @@ function ValueHatUI.Init(titleText)
     UICorner.CornerRadius = UDim.new(0, 6)
     UICorner.Parent = MainFrame
 
-    -- 🌟 均勻鋪滿粒子 + 旋轉 Emoji（固定直欄，只往上飄，頂部慢慢淡出）
+    -- 🌟 連續流動粒子 + 旋轉 Emoji（固定直欄、同速上飄、無縫循環、頂部淡出）
     local BgAnimLayer = Instance.new("Frame")
     BgAnimLayer.Name = "BgAnimLayer"
     BgAnimLayer.Parent = MainFrame
@@ -66,125 +66,95 @@ function ValueHatUI.Init(titleText)
 
     local rng = Random.new()
     local particles = {}
-    local PARTICLE_COUNT = 18
-    local EMOJI_COUNT = 9
-    local TOTAL = PARTICLE_COUNT + EMOJI_COUNT
+
     local GUI_WIDTH = 220
-    local lastH = 20
-
-    -- 洗牌：X 與 Y 各自獨立配位，保證平均分佈、不聚堆
-    local function shuffled(n)
-        local t = {}
-        for i = 1, n do t[i] = i end
-        for i = n, 2, -1 do
-            local j = rng:NextInteger(1, i)
-            t[i], t[j] = t[j], t[i]
-        end
-        return t
-    end
-
-    local xSlots = shuffled(TOTAL)
-    local ySlots = shuffled(TOTAL)
-
-    local function slotX(idx, size)
-        local slotW = GUI_WIDTH / TOTAL
-        local x = (xSlots[idx] - 0.5) * slotW - size / 2
-        return math.clamp(x, 0, GUI_WIDTH - size)
-    end
-
-    local function slotYFrac(idx)
-        return (ySlots[idx] - 0.5) / TOTAL
-    end
-
-    for i = 1, PARTICLE_COUNT do
-        local pSize = rng:NextInteger(5, 12)
-        local dot = Instance.new("Frame")
-        dot.Name = "BgDot_" .. i
-        dot.Parent = BgAnimLayer
-        dot.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(0, 185, 255) or Color3.fromRGB(140, 200, 255)
-        dot.BackgroundTransparency = rng:NextNumber(0.5, 0.75)
-        dot.BorderSizePixel = 0
-        dot.Size = UDim2.new(0, pSize, 0, pSize)
-        dot.Position = UDim2.new(0, slotX(i, pSize), 0, slotYFrac(i) * lastH)
-        dot.ZIndex = 2
-
-        local dotCorner = Instance.new("UICorner")
-        dotCorner.CornerRadius = UDim.new(1, 0)
-        dotCorner.Parent = dot
-
-        table.insert(particles, {
-            kind = "dot",
-            ui = dot,
-            x = slotX(i, pSize),
-            vy = -rng:NextNumber(30, 48),
-            rotSpeed = 0,
-            baseTrans = dot.BackgroundTransparency,
-            phase = rng:NextNumber(0, math.pi * 2),
-            speed = rng:NextNumber(1.4, 2.6)
-        })
-    end
+    local LOOP_H = 480          -- 虛擬循環高度（大於視窗最大高度，循環接縫永遠在畫面外）
+    local TOTAL = 66            -- 總數：44 點 + 22 emoji
+    local SPEED = 36            -- 全員同速，間距永遠不變
+    local GOLDEN = 0.6180339887 -- 黃金比例：X 均勻散開、不成列不成堆
 
     local emojiList = {"⚡", "📃", "💎"}
+    local emojiCount = 0
 
-    for i = 1, EMOJI_COUNT do
-        local idx = PARTICLE_COUNT + i
-        local eSize = rng:NextInteger(14, 20)
-        local icon = Instance.new("TextLabel")
-        icon.Name = "BgEmoji_" .. i
-        icon.Parent = BgAnimLayer
-        icon.BackgroundTransparency = 1
-        icon.Text = emojiList[((i - 1) % #emojiList) + 1]
-        icon.TextColor3 = Color3.fromRGB(255, 255, 255)
-        icon.TextScaled = true
-        local stableTrans = rng:NextNumber(0.25, 0.42)
-        icon.TextTransparency = stableTrans
-        icon.Size = UDim2.new(0, eSize, 0, eSize)
-        icon.Position = UDim2.new(0, slotX(idx, eSize), 0, slotYFrac(idx) * lastH)
-        icon.Rotation = rng:NextInteger(0, 360)
-        icon.ZIndex = 2
+    for i = 1, TOTAL do
+        local x01 = (i * GOLDEN) % 1
+        local y0 = (i - 1) * LOOP_H / TOTAL
 
-        local spinDir = (i % 2 == 0) and 1 or -1
+        if i % 3 == 0 then
+            -- Emoji
+            emojiCount += 1
+            local eSize = rng:NextInteger(14, 20)
+            local stableTrans = rng:NextNumber(0.25, 0.42)
 
-        table.insert(particles, {
-            kind = "emoji",
-            ui = icon,
-            x = slotX(idx, eSize),
-            vy = -rng:NextNumber(28, 44),
-            rotSpeed = spinDir * rng:NextNumber(65, 145),
-            baseTrans = stableTrans,
-            phase = rng:NextNumber(0, math.pi * 2),
-            speed = rng:NextNumber(1.3, 2.4)
-        })
+            local icon = Instance.new("TextLabel")
+            icon.Name = "BgEmoji_" .. emojiCount
+            icon.Parent = BgAnimLayer
+            icon.BackgroundTransparency = 1
+            icon.Text = emojiList[((emojiCount - 1) % #emojiList) + 1]
+            icon.TextColor3 = Color3.fromRGB(255, 255, 255)
+            icon.TextScaled = true
+            icon.TextTransparency = stableTrans
+            icon.Size = UDim2.new(0, eSize, 0, eSize)
+            icon.Rotation = rng:NextInteger(0, 360)
+            icon.ZIndex = 2
+
+            local spinDir = (emojiCount % 2 == 0) and 1 or -1
+            local x = x01 * (GUI_WIDTH - eSize)
+            icon.Position = UDim2.new(0, x, 0, y0)
+
+            table.insert(particles, {
+                kind = "emoji",
+                ui = icon,
+                x = x,
+                y0 = y0,
+                size = eSize,
+                rotSpeed = spinDir * rng:NextNumber(65, 145),
+                baseTrans = stableTrans,
+                phase = 0,
+                wspeed = 0
+            })
+        else
+            -- 圓點
+            local pSize = rng:NextInteger(5, 12)
+            local dot = Instance.new("Frame")
+            dot.Name = "BgDot_" .. i
+            dot.Parent = BgAnimLayer
+            dot.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(0, 185, 255) or Color3.fromRGB(140, 200, 255)
+            dot.BackgroundTransparency = rng:NextNumber(0.5, 0.75)
+            dot.BorderSizePixel = 0
+            dot.Size = UDim2.new(0, pSize, 0, pSize)
+            dot.ZIndex = 2
+
+            local dotCorner = Instance.new("UICorner")
+            dotCorner.CornerRadius = UDim.new(1, 0)
+            dotCorner.Parent = dot
+
+            local x = x01 * (GUI_WIDTH - pSize)
+            dot.Position = UDim2.new(0, x, 0, y0)
+
+            table.insert(particles, {
+                kind = "dot",
+                ui = dot,
+                x = x,
+                y0 = y0,
+                size = pSize,
+                rotSpeed = 0,
+                baseTrans = dot.BackgroundTransparency,
+                phase = rng:NextNumber(0, math.pi * 2),
+                wspeed = rng:NextNumber(1.4, 2.6)
+            })
+        end
     end
 
     task.spawn(function()
         local elapsed = 0
         while MainFrame.Parent do
-            local rawDt = RunService.RenderStepped:Wait()
-            local dt = math.min(rawDt, 0.05)
+            local dt = math.min(RunService.RenderStepped:Wait(), 0.05)
             elapsed += dt
-            local h = math.max(BgAnimLayer.AbsoluteSize.Y, 1)
-
-            -- 視窗長高時，Y 位置按比例拉開，維持均勻鋪滿
-            if h > 40 and math.abs(h - lastH) > 0.5 then
-                local ratio = h / lastH
-                for _, p in ipairs(particles) do
-                    p.ui.Position = UDim2.new(0, p.x, 0, p.ui.Position.Y.Offset * ratio)
-                end
-                lastH = h
-            end
-
-            local span = h + 18
 
             for _, p in ipairs(particles) do
-                local curY = p.ui.Position.Y.Offset + p.vy * dt
-
-                -- 循環包覆：保留原本的間距，不會在底部或頂部聚堆
-                if curY <= -p.ui.Size.Y.Offset - 4 then
-                    curY += span
-                elseif curY > h + 14 then
-                    curY -= span
-                end
+                -- 位置完全由時間算出：連續、同速、無累積誤差、無跳點
+                local curY = ((p.y0 - SPEED * elapsed + p.size + 4) % LOOP_H) - p.size - 4
 
                 p.ui.Position = UDim2.new(0, p.x, 0, curY)
 
@@ -205,7 +175,7 @@ function ValueHatUI.Init(titleText)
                     if curY < 16 then
                         topFade = (1 - math.clamp(curY / 16, 0, 1)) * 0.35
                     end
-                    local wave = math.sin(elapsed * p.speed + p.phase) * 0.1
+                    local wave = math.sin(elapsed * p.wspeed + p.phase) * 0.1
                     p.ui.BackgroundTransparency = math.clamp(p.baseTrans + wave + topFade, 0.38, 0.95)
                 end
             end
