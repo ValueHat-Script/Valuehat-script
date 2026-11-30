@@ -54,7 +54,7 @@ function ValueHatUI.Init(titleText)
     UICorner.CornerRadius = UDim.new(0, 6)
     UICorner.Parent = MainFrame
 
-    -- 🌟 順暢流動粒子 + 穩定旋轉 Emoji（⚡📃💎，僅到頂部慢慢淡出）
+    -- 🌟 順暢流動粒子 + 穩定旋轉 Emoji（⚡📃💎，左右反彈，頂部慢慢淡出）
     local BgAnimLayer = Instance.new("Frame")
     BgAnimLayer.Name = "BgAnimLayer"
     BgAnimLayer.Parent = MainFrame
@@ -158,10 +158,16 @@ function ValueHatUI.Init(titleText)
                     curY = -4
                 end
 
-                if curX < -16 then
-                    curX = w + 4
-                elseif curX > w + 16 then
-                    curX = -4
+                -- 🏀 左右邊緣反彈
+                local pw = p.ui.Size.X.Offset
+                if curX <= 0 then
+                    curX = 0
+                    p.vx = math.abs(p.vx)
+                    p.rotSpeed = -p.rotSpeed
+                elseif curX >= w - pw then
+                    curX = w - pw
+                    p.vx = -math.abs(p.vx)
+                    p.rotSpeed = -p.rotSpeed
                 end
 
                 p.ui.Position = UDim2.new(0, curX, 0, curY)
@@ -298,8 +304,7 @@ function ValueHatUI.Init(titleText)
     -- ==================== 🛠️ 自動排版元件庫 (固定大小 15) ====================
 
     local Library = {}
-    local nextYPos = 10 
-        function Library:Button(name, text, callback)
+    local nextYPos = 10    function Library:Button(name, text, callback)
         local compHeight = 30
         local btnContainer = Instance.new("Frame")
         btnContainer.Name = name .. "_Container"
