@@ -54,7 +54,7 @@ function ValueHatUI.Init(titleText)
     UICorner.CornerRadius = UDim.new(0, 6)
     UICorner.Parent = MainFrame
 
-    -- 🌟 粒子效果層（在 MainFrame 之上、ContentContainer 之下）
+    -- 🌟 粒子效果層：提高漂移速度，確保在 GUI 內明顯流動
     local BgAnimLayer = Instance.new("Frame")
     BgAnimLayer.Name = "BgAnimLayer"
     BgAnimLayer.Parent = MainFrame
@@ -69,28 +69,34 @@ function ValueHatUI.Init(titleText)
     local PARTICLE_COUNT = 22
 
     for i = 1, PARTICLE_COUNT do
-        local pSize = rng:NextInteger(5, 14)
+        local pSize = rng:NextInteger(5, 13)
         local dot = Instance.new("Frame")
         dot.Name = "BgDot_" .. i
         dot.Parent = BgAnimLayer
         dot.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(0, 185, 255) or Color3.fromRGB(140, 200, 255)
-        dot.BackgroundTransparency = rng:NextNumber(0.45, 0.75)
+        dot.BackgroundTransparency = rng:NextNumber(0.45, 0.72)
         dot.BorderSizePixel = 0
         dot.Size = UDim2.new(0, pSize, 0, pSize)
-        dot.Position = UDim2.new(0, rng:NextInteger(8, 190), 0, rng:NextInteger(8, 220))
+
+        local initW = math.max(BgAnimLayer.AbsoluteSize.X, 200)
+        local initH = math.max(BgAnimLayer.AbsoluteSize.Y, 120)
+        dot.Position = UDim2.new(0, rng:NextInteger(4, initW - 8), 0, rng:NextInteger(4, initH - 8))
         dot.ZIndex = 2
 
         local dotCorner = Instance.new("UICorner")
         dotCorner.CornerRadius = UDim.new(1, 0)
         dotCorner.Parent = dot
 
+        local dirX = rng:NextNumber(-1, 1)
+        if math.abs(dirX) < 0.25 then dirX = 0.35 end
+
         table.insert(particles, {
             ui = dot,
-            vx = rng:NextNumber(-14, 14),
-            vy = rng:NextNumber(-18, -6),
+            vx = dirX * rng:NextNumber(22, 42),
+            vy = -rng:NextNumber(26, 48),
             baseTrans = dot.BackgroundTransparency,
             phase = rng:NextNumber(0, math.pi * 2),
-            speed = rng:NextNumber(1.5, 3.2)
+            speed = rng:NextNumber(1.4, 2.6)
         })
     end
 
@@ -106,23 +112,23 @@ function ValueHatUI.Init(titleText)
                 local curX = p.ui.Position.X.Offset + p.vx * dt
                 local curY = p.ui.Position.Y.Offset + p.vy * dt
 
-                if curY < -16 then
-                    curY = h + 8
-                    curX = rng:NextNumber(4, math.max(w - 4, 8))
-                elseif curY > h + 16 then
-                    curY = -8
-                    curX = rng:NextNumber(4, math.max(w - 4, 8))
+                if curY < -14 then
+                    curY = h + 6
+                    curX = rng:NextNumber(0, w)
+                elseif curY > h + 14 then
+                    curY = -6
+                    curX = rng:NextNumber(0, w)
                 end
 
-                if curX < -16 then
-                    curX = w + 8
-                elseif curX > w + 16 then
-                    curX = -8
+                if curX < -14 then
+                    curX = w + 6
+                elseif curX > w + 14 then
+                    curX = -6
                 end
 
                 p.ui.Position = UDim2.new(0, curX, 0, curY)
-                local wave = math.sin(elapsed * p.speed + p.phase) * 0.15
-                p.ui.BackgroundTransparency = math.clamp(p.baseTrans + wave, 0.35, 0.85)
+                local wave = math.sin(elapsed * p.speed + p.phase) * 0.12
+                p.ui.BackgroundTransparency = math.clamp(p.baseTrans + wave, 0.38, 0.82)
             end
         end
     end)
