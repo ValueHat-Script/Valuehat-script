@@ -54,7 +54,7 @@ function ValueHatUI.Init(titleText)
     UICorner.CornerRadius = UDim.new(0, 6)
     UICorner.Parent = MainFrame
 
-    -- 🌟 邊界反彈粒子 + 旋轉 Emoji（⚡📃💎）層
+    -- 🌟 順暢流動粒子 + 穩定旋轉 Emoji（⚡📃💎，僅到頂部慢慢淡出）
     local BgAnimLayer = Instance.new("Frame")
     BgAnimLayer.Name = "BgAnimLayer"
     BgAnimLayer.Parent = MainFrame
@@ -77,25 +77,28 @@ function ValueHatUI.Init(titleText)
         dot.Name = "BgDot_" .. i
         dot.Parent = BgAnimLayer
         dot.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(0, 185, 255) or Color3.fromRGB(140, 200, 255)
-        dot.BackgroundTransparency = rng:NextNumber(0.45, 0.72)
+        dot.BackgroundTransparency = rng:NextNumber(0.5, 0.75)
         dot.BorderSizePixel = 0
         dot.Size = UDim2.new(0, pSize, 0, pSize)
-        dot.Position = UDim2.new(0, rng:NextInteger(0, math.max(initW - pSize, 1)), 0, rng:NextInteger(0, math.max(initH - pSize, 1)))
+        dot.Position = UDim2.new(0, rng:NextInteger(4, initW - 8), 0, rng:NextInteger(4, initH - 8))
         dot.ZIndex = 2
 
         local dotCorner = Instance.new("UICorner")
         dotCorner.CornerRadius = UDim.new(1, 0)
         dotCorner.Parent = dot
 
-        local vx = rng:NextNumber(24, 44) * ((i % 2 == 0) and 1 or -1)
-        local vy = rng:NextNumber(24, 44) * ((i % 3 == 0) and 1 or -1)
+        local dirX = rng:NextNumber(-1, 1)
+        if math.abs(dirX) < 0.25 then dirX = 0.35 end
 
         table.insert(particles, {
             kind = "dot",
             ui = dot,
-            vx = vx,
-            vy = vy,
-            rotSpeed = 0
+            vx = dirX * rng:NextNumber(24, 42),
+            vy = -rng:NextNumber(30, 48),
+            rotSpeed = 0,
+            baseTrans = dot.BackgroundTransparency,
+            phase = rng:NextNumber(0, math.pi * 2),
+            speed = rng:NextNumber(1.4, 2.6)
         })
     end
 
@@ -111,62 +114,78 @@ function ValueHatUI.Init(titleText)
         icon.Text = emojiList[((i - 1) % #emojiList) + 1]
         icon.TextColor3 = Color3.fromRGB(255, 255, 255)
         icon.TextScaled = true
-        icon.TextTransparency = rng:NextNumber(0.2, 0.38)
+        local stableTrans = rng:NextNumber(0.25, 0.42)
+        icon.TextTransparency = stableTrans
         icon.Size = UDim2.new(0, eSize, 0, eSize)
-        icon.Position = UDim2.new(0, rng:NextInteger(0, math.max(initW - eSize, 1)), 0, rng:NextInteger(0, math.max(initH - eSize, 1)))
+        icon.Position = UDim2.new(0, rng:NextInteger(8, initW - 20), 0, rng:NextInteger(8, initH - 20))
         icon.Rotation = rng:NextInteger(0, 360)
         icon.ZIndex = 2
 
-        local vx = rng:NextNumber(22, 40) * ((i % 2 == 0) and -1 or 1)
-        local vy = rng:NextNumber(22, 40) * ((i % 2 == 0) and 1 or -1)
+        local dirX = rng:NextNumber(-1, 1)
+        if math.abs(dirX) < 0.2 then dirX = -0.35 end
+
         local spinDir = (i % 2 == 0) and 1 or -1
 
         table.insert(particles, {
             kind = "emoji",
             ui = icon,
-            vx = vx,
-            vy = vy,
-            rotSpeed = spinDir * rng:NextNumber(70, 145)
+            vx = dirX * rng:NextNumber(22, 38),
+            vy = -rng:NextNumber(28, 44),
+            rotSpeed = spinDir * rng:NextNumber(65, 145),
+            baseTrans = stableTrans,
+            phase = rng:NextNumber(0, math.pi * 2),
+            speed = rng:NextNumber(1.3, 2.4)
         })
     end
 
     task.spawn(function()
+        local elapsed = 0
         while MainFrame.Parent do
             local rawDt = RunService.RenderStepped:Wait()
             local dt = math.min(rawDt, 0.05)
-
+            elapsed += dt
             local w = math.max(BgAnimLayer.AbsoluteSize.X, 1)
             local h = math.max(BgAnimLayer.AbsoluteSize.Y, 1)
 
             for _, p in ipairs(particles) do
-                local sizeX = p.ui.Size.X.Offset
-                local sizeY = p.ui.Size.Y.Offset
-                local maxX = math.max(w - sizeX, 0)
-                local maxY = math.max(h - sizeY, 0)
-
                 local curX = p.ui.Position.X.Offset + p.vx * dt
                 local curY = p.ui.Position.Y.Offset + p.vy * dt
 
-                if curX <= 0 then
-                    curX = 0
-                    p.vx = math.abs(p.vx)
-                elseif curX >= maxX then
-                    curX = maxX
-                    p.vx = -math.abs(p.vx)
+                if curY <= -p.ui.Size.Y.Offset - 4 then
+                    curY = h + 4
+                    curX = rng:NextNumber(4, math.max(w - 16, 8))
+                elseif curY > h + 14 then
+                    curY = -4
                 end
 
-                if curY <= 0 then
-                    curY = 0
-                    p.vy = math.abs(p.vy)
-                elseif curY >= maxY then
-                    curY = maxY
-                    p.vy = -math.abs(p.vy)
+                if curX < -16 then
+                    curX = w + 4
+                elseif curX > w + 16 then
+                    curX = -4
                 end
 
                 p.ui.Position = UDim2.new(0, curX, 0, curY)
 
                 if p.rotSpeed ~= 0 then
                     p.ui.Rotation = (p.ui.Rotation + p.rotSpeed * dt) % 360
+                end
+
+                if p.kind == "emoji" then
+                    -- 只在靠近頂部（curY < 28）時慢慢淡出，平常不閃爍
+                    local fadeZone = 28
+                    if curY < fadeZone then
+                        local t = 1 - math.clamp(curY / fadeZone, 0, 1)
+                        p.ui.TextTransparency = p.baseTrans + (1 - p.baseTrans) * t
+                    else
+                        p.ui.TextTransparency = p.baseTrans
+                    end
+                else
+                    local topFade = 0
+                    if curY < 16 then
+                        topFade = (1 - math.clamp(curY / 16, 0, 1)) * 0.35
+                    end
+                    local wave = math.sin(elapsed * p.speed + p.phase) * 0.1
+                    p.ui.BackgroundTransparency = math.clamp(p.baseTrans + wave + topFade, 0.38, 0.95)
                 end
             end
         end
