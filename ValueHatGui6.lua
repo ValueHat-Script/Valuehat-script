@@ -40,33 +40,88 @@ function ValueHatUI.Init(titleText)
     local MainFrame = Instance.new("Frame")
     MainFrame.Name = "MainFrame"
     MainFrame.Parent = ScreenGui
-    MainFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    MainFrame.BackgroundColor3 = Color3.fromRGB(10, 14, 26)
     MainFrame.BackgroundTransparency = 0
     MainFrame.BorderSizePixel = 0
     MainFrame.Position = UDim2.new(0.5, -110, 0.5, -INITIAL_HEIGHT / 2)
     MainFrame.Size = UDim2.new(0, 220, 0, INITIAL_HEIGHT)
     MainFrame.Active = true
     MainFrame.Draggable = false
+    MainFrame.ClipsDescendants = true
     MainFrame.ZIndex = 1
 
     local UICorner = Instance.new("UICorner")
     UICorner.CornerRadius = UDim.new(0, 6)
     UICorner.Parent = MainFrame
 
-    -- 🌟 黑色背景賽博漸層流動動畫
-    local bgGradient = Instance.new("UIGradient")
-    bgGradient.Parent = MainFrame
-    bgGradient.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(8, 12, 22)),
-        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(18, 36, 72)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 12, 22))
-    })
-    bgGradient.Rotation = 0
+    -- 🌟 影片同款：深黑背景微光粒子緩慢漂流動畫
+    local BgAnimLayer = Instance.new("Frame")
+    BgAnimLayer.Name = "BgAnimLayer"
+    BgAnimLayer.Parent = MainFrame
+    BgAnimLayer.BackgroundTransparency = 1
+    BgAnimLayer.Size = UDim2.new(1, 0, 1, 0)
+    BgAnimLayer.ZIndex = 1
+
+    local rng = Random.new()
+    local particles = {}
+    local PARTICLE_COUNT = 14
+
+    for i = 1, PARTICLE_COUNT do
+        local pSize = rng:NextInteger(6, 18)
+        local dot = Instance.new("Frame")
+        dot.Name = "BgDot_" .. i
+        dot.Parent = BgAnimLayer
+        dot.BackgroundColor3 = (i % 3 == 0) and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(120, 175, 255)
+        dot.BackgroundTransparency = rng:NextNumber(0.75, 0.92)
+        dot.BorderSizePixel = 0
+        dot.Size = UDim2.new(0, pSize, 0, pSize)
+        dot.Position = UDim2.new(rng:NextNumber(0.05, 0.9), 0, rng:NextNumber(0.05, 0.9), 0)
+        dot.ZIndex = 1
+
+        local dotCorner = Instance.new("UICorner")
+        dotCorner.CornerRadius = UDim.new(1, 0)
+        dotCorner.Parent = dot
+
+        table.insert(particles, {
+            ui = dot,
+            vx = rng:NextNumber(-10, 10),
+            vy = rng:NextNumber(-12, -4),
+            baseTrans = dot.BackgroundTransparency,
+            phase = rng:NextNumber(0, math.pi * 2),
+            speed = rng:NextNumber(1.2, 2.5)
+        })
+    end
 
     task.spawn(function()
+        local elapsed = 0
         while MainFrame.Parent do
-            bgGradient.Rotation = (bgGradient.Rotation + 0.35) % 360
-            RunService.RenderStepped:Wait()
+            local dt = RunService.RenderStepped:Wait()
+            elapsed += dt
+            local w = math.max(MainFrame.AbsoluteSize.X, 1)
+            local h = math.max(MainFrame.AbsoluteSize.Y, 1)
+
+            for _, p in ipairs(particles) do
+                local curX = p.ui.Position.X.Offset + p.vx * dt
+                local curY = p.ui.Position.Y.Offset + p.vy * dt
+
+                if curY < -20 then
+                    curY = h + 10
+                    curX = rng:NextNumber(0, w)
+                elseif curY > h + 20 then
+                    curY = -10
+                    curX = rng:NextNumber(0, w)
+                end
+
+                if curX < -20 then
+                    curX = w + 10
+                elseif curX > w + 20 then
+                    curX = -10
+                end
+
+                p.ui.Position = UDim2.new(0, curX, 0, curY)
+                local wave = math.sin(elapsed * p.speed + p.phase) * 0.1
+                p.ui.BackgroundTransparency = math.clamp(p.baseTrans + wave, 0.65, 0.96)
+            end
         end
     end)
 
@@ -132,7 +187,7 @@ function ValueHatUI.Init(titleText)
     ContentContainer.BackgroundTransparency = 1
     ContentContainer.Position = UDim2.new(0, 0, 0, TITLE_HEIGHT)
     ContentContainer.Size = UDim2.new(1, 0, 1, -TITLE_HEIGHT)
-    ContentContainer.ClipsDescendants = true
+    ContentContainer.ClipsDescendants = false
     ContentContainer.ZIndex = 2
 
     local ToggleCollapseBtn = Instance.new("TextButton")
