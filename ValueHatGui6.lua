@@ -54,7 +54,7 @@ function ValueHatUI.Init(titleText)
     UICorner.CornerRadius = UDim.new(0, 6)
     UICorner.Parent = MainFrame
 
-    -- 🌟 粒子效果層：提高漂移速度，確保在 GUI 內明顯流動
+    -- 🌟 順暢流動粒子層（限制 dt 波動、頂部淡出、無縫循環）
     local BgAnimLayer = Instance.new("Frame")
     BgAnimLayer.Name = "BgAnimLayer"
     BgAnimLayer.Parent = MainFrame
@@ -92,8 +92,8 @@ function ValueHatUI.Init(titleText)
 
         table.insert(particles, {
             ui = dot,
-            vx = dirX * rng:NextNumber(22, 42),
-            vy = -rng:NextNumber(26, 48),
+            vx = dirX * rng:NextNumber(24, 42),
+            vy = -rng:NextNumber(30, 48),
             baseTrans = dot.BackgroundTransparency,
             phase = rng:NextNumber(0, math.pi * 2),
             speed = rng:NextNumber(1.4, 2.6)
@@ -103,7 +103,8 @@ function ValueHatUI.Init(titleText)
     task.spawn(function()
         local elapsed = 0
         while MainFrame.Parent do
-            local dt = RunService.RenderStepped:Wait()
+            local rawDt = RunService.RenderStepped:Wait()
+            local dt = math.min(rawDt, 0.05)
             elapsed += dt
             local w = math.max(BgAnimLayer.AbsoluteSize.X, 1)
             local h = math.max(BgAnimLayer.AbsoluteSize.Y, 1)
@@ -112,23 +113,28 @@ function ValueHatUI.Init(titleText)
                 local curX = p.ui.Position.X.Offset + p.vx * dt
                 local curY = p.ui.Position.Y.Offset + p.vy * dt
 
-                if curY < -14 then
-                    curY = h + 6
-                    curX = rng:NextNumber(0, w)
-                elseif curY > h + 14 then
-                    curY = -6
-                    curX = rng:NextNumber(0, w)
+                if curY <= -p.ui.Size.Y.Offset then
+                    curY = h + 4
+                    curX = rng:NextNumber(4, math.max(w - 8, 8))
+                elseif curY > h + 12 then
+                    curY = -4
                 end
 
-                if curX < -14 then
-                    curX = w + 6
-                elseif curX > w + 14 then
-                    curX = -6
+                if curX < -12 then
+                    curX = w + 4
+                elseif curX > w + 12 then
+                    curX = -4
                 end
 
                 p.ui.Position = UDim2.new(0, curX, 0, curY)
-                local wave = math.sin(elapsed * p.speed + p.phase) * 0.12
-                p.ui.BackgroundTransparency = math.clamp(p.baseTrans + wave, 0.38, 0.82)
+
+                local topFade = 0
+                if curY < 16 then
+                    topFade = (1 - math.clamp(curY / 16, 0, 1)) * 0.35
+                end
+
+                local wave = math.sin(elapsed * p.speed + p.phase) * 0.1
+                p.ui.BackgroundTransparency = math.clamp(p.baseTrans + wave + topFade, 0.38, 0.95)
             end
         end
     end)
