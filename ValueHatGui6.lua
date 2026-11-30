@@ -54,7 +54,7 @@ function ValueHatUI.Init(titleText)
     UICorner.CornerRadius = UDim.new(0, 6)
     UICorner.Parent = MainFrame
 
-    -- 🌟 順暢流動粒子 + 旋轉 Emoji（⚡📃💎）層
+    -- 🌟 順暢流動粒子 + 穩定旋轉 Emoji（⚡📃💎，僅到頂部慢慢淡出）
     local BgAnimLayer = Instance.new("Frame")
     BgAnimLayer.Name = "BgAnimLayer"
     BgAnimLayer.Parent = MainFrame
@@ -114,7 +114,8 @@ function ValueHatUI.Init(titleText)
         icon.Text = emojiList[((i - 1) % #emojiList) + 1]
         icon.TextColor3 = Color3.fromRGB(255, 255, 255)
         icon.TextScaled = true
-        icon.TextTransparency = rng:NextNumber(0.25, 0.5)
+        local stableTrans = rng:NextNumber(0.25, 0.42)
+        icon.TextTransparency = stableTrans
         icon.Size = UDim2.new(0, eSize, 0, eSize)
         icon.Position = UDim2.new(0, rng:NextInteger(8, initW - 20), 0, rng:NextInteger(8, initH - 20))
         icon.Rotation = rng:NextInteger(0, 360)
@@ -131,7 +132,7 @@ function ValueHatUI.Init(titleText)
             vx = dirX * rng:NextNumber(22, 38),
             vy = -rng:NextNumber(28, 44),
             rotSpeed = spinDir * rng:NextNumber(65, 145),
-            baseTrans = icon.TextTransparency,
+            baseTrans = stableTrans,
             phase = rng:NextNumber(0, math.pi * 2),
             speed = rng:NextNumber(1.3, 2.4)
         })
@@ -169,15 +170,21 @@ function ValueHatUI.Init(titleText)
                     p.ui.Rotation = (p.ui.Rotation + p.rotSpeed * dt) % 360
                 end
 
-                local topFade = 0
-                if curY < 16 then
-                    topFade = (1 - math.clamp(curY / 16, 0, 1)) * 0.35
-                end
-
-                local wave = math.sin(elapsed * p.speed + p.phase) * 0.1
                 if p.kind == "emoji" then
-                    p.ui.TextTransparency = math.clamp(p.baseTrans + wave + topFade, 0.2, 0.92)
+                    -- 只在靠近頂部（curY < 28）時慢慢淡出，平常不閃爍
+                    local fadeZone = 28
+                    if curY < fadeZone then
+                        local t = 1 - math.clamp(curY / fadeZone, 0, 1)
+                        p.ui.TextTransparency = p.baseTrans + (1 - p.baseTrans) * t
+                    else
+                        p.ui.TextTransparency = p.baseTrans
+                    end
                 else
+                    local topFade = 0
+                    if curY < 16 then
+                        topFade = (1 - math.clamp(curY / 16, 0, 1)) * 0.35
+                    end
+                    local wave = math.sin(elapsed * p.speed + p.phase) * 0.1
                     p.ui.BackgroundTransparency = math.clamp(p.baseTrans + wave + topFade, 0.38, 0.95)
                 end
             end
