@@ -12,6 +12,7 @@ local autoStealEnabled = false
 local autoHatchEnabled = false
 local upgradeTrainerEnabled = false
 local isRunningAutoSteal = false
+local isRunningPutEggs = false
 local isRunningAutoHatch = false
 local isRunningUpgradeTrainer = false
 
@@ -22,6 +23,7 @@ local MAX_TWEEN_SPEED = 5000
 local tweenSpeed = DEFAULT_TWEEN_SPEED -- 預設每秒移動 200 Studs，可由輸入框自訂
 local ARRIVAL_WAIT_TIME = 0.5 -- 到達蛋位置後停留等待 0.5 秒
 local SAFE_ZONE_WAIT_TIME = 1.0 -- 回到 SafeZoneSign 後等待 1 秒再進行下一輪
+local PUT_EGGS_DELAY = 0.25 -- Auto Steal 開啟時重複執行 PutEggs 的間隔（秒）
 local HATCH_LOOP_DELAY = 0.35 -- Auto Hatch 每輪掃描間隔（秒）
 local UPGRADE_TRAINER_DELAY = 0.3 -- Upgrade Trainer 觸發間隔（秒）
 local PROMPT_RADIUS = 5       -- 觸發周圍 ProximityPrompt 的半徑（Studs）
@@ -241,7 +243,40 @@ local function triggerPromptsWithinRadius(centerPos, radius)
     return triggered
 end
 
--- ==================== Auto Steal 主循環 ====================
+-- ==================== Auto Steal 主循環與 PutEggs 並行循環 ====================
+local function getPetActionRemote()
+    local petGame = ReplicatedStorage:FindFirstChild("PetGame")
+    local remotes = petGame and petGame:FindFirstChild("Remotes")
+    return remotes and remotes:FindFirstChild("Action")
+end
+
+local function firePutEggs()
+    pcall(function()
+        local actionRemote = getPetActionRemote()
+        if actionRemote then
+            actionRemote:FireServer("PutEggs")
+        end
+    end)
+end
+
+local function runPutEggsLoop()
+    if isRunningPutEggs then return end
+    isRunningPutEggs = true
+
+    while autoStealEnabled do
+        firePutEggs()
+        task.wait(PUT_EGGS_DELAY)
+    end
+
+    isRunningPutEggs = false
+end
+
+local function syncAutoStealSubLoops()
+    if autoStealEnabled and not isRunningPutEggs then
+        task.spawn(runPutEggsLoop)
+    end
+end
+
 local function runAutoStealStep()
     if isRunningAutoSteal then return end
     isRunningAutoSteal = true
@@ -298,9 +333,14 @@ end
 
 task.spawn(function()
     while true do
-        if autoStealEnabled and not isRunningAutoSteal then
-            runAutoStealStep()
-            task.wait(0.1)
+        if autoStealEnabled then
+            syncAutoStealSubLoops()
+            if not isRunningAutoSteal then
+                runAutoStealStep()
+                task.wait(0.1)
+            else
+                task.wait(0.1)
+            end
         else
             task.wait(0.2)
         end
@@ -309,9 +349,7 @@ end)
 
 -- ==================== Auto Hatch 系統 ====================
 local function getHatchActionRemote()
-    local petGame = ReplicatedStorage:FindFirstChild("PetGame")
-    local remotes = petGame and petGame:FindFirstChild("Remotes")
-    return remotes and remotes:FindFirstChild("Action")
+    return getPetActionRemote()
 end
 
 local function textMatchesLocalPlayer(rawText)
@@ -510,9 +548,10 @@ end
 local function onAutoStealToggle(enabled)
     autoStealEnabled = enabled
     if enabled then
-        print(string.format("[Auto Steal] 已開啟（目標: Zone %d，速度: %d，等待: %.1fs，回安全區等: %.1fs）", selectedZoneIndex, tweenSpeed, ARRIVAL_WAIT_TIME, SAFE_ZONE_WAIT_TIME))
+        syncAutoStealSubLoops()
+        print(string.format("[Auto Steal] 已開啟（目標: Zone %d，速度: %d，等待: %.1fs，回安全區等: %.1fs，同步 PutEggs）", selectedZoneIndex, tweenSpeed, ARRIVAL_WAIT_TIME, SAFE_ZONE_WAIT_TIME))
     else
-        print("[Auto Steal] 已關閉")
+        print("[Auto Steal] 已關閉（PutEggs 已停止）")
     end
 end
 
