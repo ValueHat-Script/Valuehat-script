@@ -73,7 +73,7 @@ function ValueHatUI.Init(titleText)
     local SPEED = 36            -- 全員同速，間距永遠不變
     local GOLDEN = 0.6180339887 -- 黃金比例：X 均勻散開、不成列不成堆
 
-    local emojiList = {"⚡", "𝐑𝐎𝐁𝐋𝐎𝐗", "💎"}
+    local emojiList = {"⚡", "🗿", "💎"}
     local emojiCount = 0
 
     for i = 1, TOTAL do
