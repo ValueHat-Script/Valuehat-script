@@ -54,84 +54,6 @@ function ValueHatUI.Init(titleText)
     UICorner.CornerRadius = UDim.new(0, 6)
     UICorner.Parent = MainFrame
 
-    -- 🎞️ GIF 背景（100 張逐張播放，由下往上的順序）
-    local IDS_TOP_TO_BOTTOM = {
-        124519275425616,
-        115014862569839,
-        127447813066816,
-        81181955386125,
-        74222091885172,
-        97704202517634,
-        88515637164905,
-        108451213920799,
-        104973552310268,
-        116836233552153,
-        134085252920472,
-        74461314313570,
-        130009651645867,
-        92035526342845,
-        -- 剩下的 ID 繼續往下貼，一行一個，順序照 Creator Hub 畫面由上往下
-    }
-    local GIF_FPS = 15
-
-    local FRAMES = {}
-    for i = #IDS_TOP_TO_BOTTOM, 1, -1 do
-        table.insert(FRAMES, "rbxassetid://" .. IDS_TOP_TO_BOTTOM[i])
-    end
-
-    local GifBg = Instance.new("ImageLabel")
-    GifBg.Name = "GifBg"
-    GifBg.Parent = MainFrame
-    GifBg.BackgroundTransparency = 1
-    GifBg.Size = UDim2.new(1, 0, 1, 0)
-    GifBg.Image = FRAMES[1]
-    GifBg.ScaleType = Enum.ScaleType.Crop
-    GifBg.ImageTransparency = 0.15
-    GifBg.ZIndex = 1
-
-    local GifCorner = Instance.new("UICorner")
-    GifCorner.CornerRadius = UDim.new(0, 6)
-    GifCorner.Parent = GifBg
-
-    local GifDim = Instance.new("Frame")
-    GifDim.Name = "GifDim"
-    GifDim.Parent = MainFrame
-    GifDim.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-    GifDim.BackgroundTransparency = 0.5
-    GifDim.BorderSizePixel = 0
-    GifDim.Size = UDim2.new(1, 0, 1, 0)
-    GifDim.ZIndex = 2
-
-    local GifDimCorner = Instance.new("UICorner")
-    GifDimCorner.CornerRadius = UDim.new(0, 6)
-    GifDimCorner.Parent = GifDim
-
-    -- 預載全部，播放時不閃
-    task.spawn(function()
-        local preload = {}
-        for _, id in ipairs(FRAMES) do
-            local img = Instance.new("ImageLabel")
-            img.Image = id
-            table.insert(preload, img)
-        end
-        pcall(function()
-            game:GetService("ContentProvider"):PreloadAsync(preload)
-        end)
-    end)
-
-    task.spawn(function()
-        local t0 = os.clock()
-        local last = 0
-        while MainFrame.Parent do
-            local f = math.floor((os.clock() - t0) * GIF_FPS) % #FRAMES + 1
-            if f ~= last then
-                GifBg.Image = FRAMES[f]
-                last = f
-            end
-            RunService.RenderStepped:Wait()
-        end
-    end)
-
     local UIStroke = Instance.new("UIStroke")
     UIStroke.Parent = MainFrame
     UIStroke.Color = Color3.fromRGB(0, 110, 230)
@@ -215,25 +137,90 @@ function ValueHatUI.Init(titleText)
 
     local isCollapsed = false
     local currentHeight = 10 
+    local currentWidth = 220
+    local manualHeight = nil
+    local MIN_W, MAX_W = 200, 600
+    local MIN_H, MAX_H = TITLE_HEIGHT + 60, 700
 
-    local function updateWindowHeight(addedHeight)
-        currentHeight = currentHeight + addedHeight + 6 
-        local targetHeight = TITLE_HEIGHT + currentHeight + 10
-        
-        local tweenInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-        if not isCollapsed then
-            TweenService:Create(MainFrame, tweenInfo, {Size = UDim2.new(0, 220, 0, targetHeight)}):Play()
-            TweenService:Create(Shadow, tweenInfo, {Size = UDim2.new(0, 270, 0, targetHeight + 50)}):Play()
+    local function autoHeight()
+        return TITLE_HEIGHT + currentHeight + 10
+    end
+
+    local function applySize(tween)
+        local h = isCollapsed and TITLE_HEIGHT or (manualHeight or autoHeight())
+        local mainSize = UDim2.new(0, currentWidth, 0, h)
+        local shadowSize = UDim2.new(0, currentWidth + 50, 0, h + 50)
+        if tween then
+            local info = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+            TweenService:Create(MainFrame, info, {Size = mainSize}):Play()
+            TweenService:Create(Shadow, info, {Size = shadowSize}):Play()
+        else
+            MainFrame.Size = mainSize
+            Shadow.Size = shadowSize
+            syncShadow(mainSize)
         end
     end
 
+    local function updateWindowHeight(addedHeight)
+        currentHeight = currentHeight + addedHeight + 6 
+        if not isCollapsed and not manualHeight then
+            applySize(true)
+        end
+    end
+
+    -- ↘ 右下角縮放把手
+    local ResizeHandle = Instance.new("TextButton")
+    ResizeHandle.Name = "ResizeHandle"
+    ResizeHandle.Parent = MainFrame
+    ResizeHandle.BackgroundColor3 = Color3.fromRGB(20, 60, 130)
+    ResizeHandle.BackgroundTransparency = 0.3
+    ResizeHandle.BorderSizePixel = 0
+    ResizeHandle.AnchorPoint = Vector2.new(1, 1)
+    ResizeHandle.Position = UDim2.new(1, -3, 1, -3)
+    ResizeHandle.Size = UDim2.new(0, 20, 0, 20)
+    ResizeHandle.Font = Enum.Font.GothamBold
+    ResizeHandle.Text = "◢"
+    ResizeHandle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ResizeHandle.TextSize = 12
+    ResizeHandle.AutoButtonColor = false
+    ResizeHandle.ZIndex = 20
+
+    local RHCorner = Instance.new("UICorner")
+    RHCorner.CornerRadius = UDim.new(0, 4)
+    RHCorner.Parent = ResizeHandle
+
+    local resizing, resizeInput, resizeStart, startW, startH = false, nil, nil, 0, 0
+
+    ResizeHandle.InputBegan:Connect(function(input)
+        if (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) and not resizeInput then
+            resizing = true
+            resizeInput = input
+            resizeStart = input.Position
+            startW = MainFrame.AbsoluteSize.X
+            startH = MainFrame.AbsoluteSize.Y
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input == resizeInput then
+            resizing, resizeInput = false, nil
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if resizing and (input == resizeInput or input.UserInputType == Enum.UserInputType.MouseMovement) then
+            local dx = input.Position.X - resizeStart.X
+            local dy = input.Position.Y - resizeStart.Y
+            currentWidth = math.clamp(startW + dx, MIN_W, MAX_W)
+            manualHeight = math.clamp(startH + dy, MIN_H, MAX_H)
+            applySize(false)
+        end
+    end)
+
     ToggleCollapseBtn.MouseButton1Click:Connect(function()
         isCollapsed = not isCollapsed
-        local tweenInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-        local targetHeight = isCollapsed and TITLE_HEIGHT or (TITLE_HEIGHT + currentHeight + 10)
-        
-        TweenService:Create(MainFrame, tweenInfo, {Size = UDim2.new(0, 220, 0, targetHeight)}):Play()
-        TweenService:Create(Shadow, tweenInfo, {Size = UDim2.new(0, 270, 0, targetHeight + 50)}):Play()
+        ResizeHandle.Visible = not isCollapsed
+        applySize(true)
         ToggleCollapseBtn.Text = isCollapsed and "+" or "-"
     end)
     -- ==================== 🛠️ 自動排版元件庫 (固定大小 15) ====================
