@@ -110,13 +110,20 @@ function ValueHatUI.Init(titleText)
         end
     end)
 
-    local ContentContainer = Instance.new("Frame")
+    -- 📜 可滾動的元件容器
+    local ContentContainer = Instance.new("ScrollingFrame")
     ContentContainer.Name = "ContentContainer"
     ContentContainer.Parent = MainFrame
     ContentContainer.BackgroundTransparency = 1
+    ContentContainer.BorderSizePixel = 0
     ContentContainer.Position = UDim2.new(0, 0, 0, TITLE_HEIGHT)
     ContentContainer.Size = UDim2.new(1, 0, 1, -TITLE_HEIGHT)
-    ContentContainer.ClipsDescendants = false
+    ContentContainer.CanvasSize = UDim2.new(0, 0, 0, 0)
+    ContentContainer.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    ContentContainer.ScrollBarThickness = 4
+    ContentContainer.ScrollBarImageColor3 = Color3.fromRGB(0, 140, 255)
+    ContentContainer.ScrollingDirection = Enum.ScrollingDirection.Y
+    ContentContainer.ClipsDescendants = true
     ContentContainer.ZIndex = 3
 
     local ToggleCollapseBtn = Instance.new("TextButton")
@@ -141,9 +148,10 @@ function ValueHatUI.Init(titleText)
     local manualHeight = nil
     local MIN_W, MAX_W = 200, 600
     local MIN_H, MAX_H = TITLE_HEIGHT + 60, 700
+    local AUTO_MAX_H = 320
 
     local function autoHeight()
-        return TITLE_HEIGHT + currentHeight + 10
+        return math.min(TITLE_HEIGHT + currentHeight + 10, AUTO_MAX_H)
     end
 
     local function applySize(tween)
