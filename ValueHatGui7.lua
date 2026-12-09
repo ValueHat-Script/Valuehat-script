@@ -177,19 +177,19 @@ function ValueHatUI.Init(titleText)
     end
 
     -- ↘ 右下角縮放把手
-    local ResizeHandle = Instance.new("TextButton")
+        local ResizeHandle = Instance.new("TextButton")
     ResizeHandle.Name = "ResizeHandle"
     ResizeHandle.Parent = MainFrame
-    ResizeHandle.BackgroundColor3 = Color3.fromRGB(20, 60, 130)
-    ResizeHandle.BackgroundTransparency = 0.3
+    ResizeHandle.BackgroundTransparency = 1
     ResizeHandle.BorderSizePixel = 0
     ResizeHandle.AnchorPoint = Vector2.new(1, 1)
     ResizeHandle.Position = UDim2.new(1, -3, 1, -3)
     ResizeHandle.Size = UDim2.new(0, 20, 0, 20)
     ResizeHandle.Font = Enum.Font.GothamBold
     ResizeHandle.Text = "◢"
-    ResizeHandle.TextColor3 = Color3.fromRGB(255, 255, 255)
-    ResizeHandle.TextSize = 12
+    ResizeHandle.TextColor3 = Color3.fromRGB(0, 140, 255)
+    ResizeHandle.TextTransparency = 0.2
+    ResizeHandle.TextSize = 14
     ResizeHandle.AutoButtonColor = false
     ResizeHandle.ZIndex = 20
 
