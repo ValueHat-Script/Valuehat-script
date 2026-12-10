@@ -187,7 +187,7 @@ function ValueHatUI.Init(titleText)
     ResizeHandle.Size = UDim2.new(0, 20, 0, 20)
     ResizeHandle.Font = Enum.Font.GothamBold
     ResizeHandle.Text = "◢"
-    ResizeHandle.TextColor3 = Color3.fromRGB(0, 140, 255)
+    ResizeHandle.TextColor3 = Color3.fromRGB(255, 255, 255)
     ResizeHandle.TextTransparency = 0.2
     ResizeHandle.TextSize = 14
     ResizeHandle.AutoButtonColor = false
