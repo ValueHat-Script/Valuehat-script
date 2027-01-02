@@ -3,11 +3,12 @@ local src = game:HttpGet("https://raw.githubusercontent.com/ValueHat-Script/Valu
 local ValueHatUI = loadstring(src)()
 assert(ValueHatUI and ValueHatUI.Init, "[ValueHatUI] 載入失敗，請檢查 ValueHatGui7.lua")
 
-local UI = ValueHatUI.Init("Jump to save cats")
+local UI = ValueHatUI.Init("Auto Cat")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local VirtualInputManager = pcall(function() return game:GetService("VirtualInputManager") end) and game:GetService("VirtualInputManager") or nil
 
 local LocalPlayer = Players.LocalPlayer
 
@@ -30,6 +31,7 @@ local PASS_DELAY = 1              -- 全部物件跑完一輪後的等待秒數
 
 local EQUIP_BEST_COOLDOWN = 2.5   -- Equip Best 迴圈間隔
 local UPGRADE_ALL_COOLDOWN = 1.5  -- Upgrade All 迴圈間隔
+local TRAIN_BONUS_COOLDOWN = 0.25 -- Train Bonus 點擊間隔
 
 local selectedZone = ZONES[1]
 local autoCat = false
@@ -41,6 +43,9 @@ local equipBestSessionId = 0
 
 local upgradeAllEnabled = false
 local upgradeAllSessionId = 0
+
+local trainBonusEnabled = false
+local trainBonusSessionId = 0
 
 local anchorCache = {}            -- [zone] = { Vector3, ... }，載入過的物件位置
 local firstTry = setmetatable({}, { __mode = "k" })
@@ -57,6 +62,10 @@ end
 
 local function upgradeAllAlive(sid)
 	return upgradeAllEnabled and upgradeAllSessionId == sid
+end
+
+local function trainBonusAlive(sid)
+	return trainBonusEnabled and trainBonusSessionId == sid
 end
 
 -- ==================== 工具 ====================
@@ -174,6 +183,70 @@ local function throwAt(remote, model)
 	pcall(function()
 		remote:InvokeServer("requestThrow", model)
 	end)
+end
+
+-- ==================== Train Bonus UI 觸發 ====================
+local function getTapBubble()
+	local playerGui = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then
+		return nil
+	end
+	local trampolineGui = playerGui:FindFirstChild("TrampolineGui")
+	if not trampolineGui then
+		return nil
+	end
+	local tapBubble = trampolineGui:FindFirstChild("TapBubble")
+	if not tapBubble then
+		return nil
+	end
+	if tapBubble:IsA("GuiButton") then
+		return tapBubble
+	end
+	return tapBubble:FindFirstChildWhichIsA("GuiButton", true) or tapBubble
+end
+
+local function triggerTapBubble(target)
+	if not target or not target.Parent then
+		return false
+	end
+
+	if target:IsA("GuiButton") and target.Visible then
+		if type(firesignal) == "function" then
+			local fired = false
+			for _, sigName in ipairs({ "Activated", "MouseButton1Click", "MouseButton1Down" }) do
+				local sig = target[sigName]
+				if sig then
+					local ok = pcall(function()
+						firesignal(sig)
+					end)
+					if ok then
+						fired = true
+					end
+				end
+			end
+			if fired then
+				return true
+			end
+		end
+
+		if VirtualInputManager then
+			local pos = target.AbsolutePosition
+			local size = target.AbsoluteSize
+			if size.X > 0 and size.Y > 0 then
+				local x = pos.X + size.X * 0.5
+				local y = pos.Y + size.Y * 0.5
+				local ok = pcall(function()
+					VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 1)
+					VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 1)
+				end)
+				if ok then
+					return true
+				end
+			end
+		end
+	end
+
+	return false
 end
 
 -- ==================== 這個 Zone 的所有相關物件 ====================
@@ -449,6 +522,28 @@ local function runUpgradeAll(sid)
 	end
 end
 
+-- ==================== Train Bonus ====================
+local function runTrainBonus(sid)
+	while trainBonusAlive(sid) do
+		local tapBubble = getTapBubble()
+		if not tapBubble then
+			if not warned.tapBubble then
+				warned.tapBubble = true
+				warn("[Train Bonus] 找不到 PlayerGui.TrampolineGui.TapBubble")
+			end
+			waitCond(0.6, function()
+				return trainBonusAlive(sid)
+			end)
+		else
+			warned.tapBubble = nil
+			triggerTapBubble(tapBubble)
+			waitCond(TRAIN_BONUS_COOLDOWN, function()
+				return trainBonusAlive(sid)
+			end)
+		end
+	end
+end
+
 -- ==================== UI ====================
 local zoneIndex = 1
 local hasDropdown = pcall(function()
@@ -495,6 +590,14 @@ UI:Toggle("UpgradeAll", "Upgrade All", function(on)
 	upgradeAllSessionId += 1
 	if upgradeAllEnabled then
 		task.spawn(runUpgradeAll, upgradeAllSessionId)
+	end
+end)
+
+UI:Toggle("TrainBonus", "Train Bonus", function(on)
+	trainBonusEnabled = on == true
+	trainBonusSessionId += 1
+	if trainBonusEnabled then
+		task.spawn(runTrainBonus, trainBonusSessionId)
 	end
 end)
 
