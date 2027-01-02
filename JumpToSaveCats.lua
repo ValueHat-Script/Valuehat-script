@@ -3,7 +3,7 @@ local src = game:HttpGet("https://raw.githubusercontent.com/ValueHat-Script/Valu
 local ValueHatUI = loadstring(src)()
 assert(ValueHatUI and ValueHatUI.Init, "[ValueHatUI] 載入失敗，請檢查 ValueHatGui7.lua")
 
-local UI = ValueHatUI.Init("Auto Cat")
+local UI = ValueHatUI.Init("Jump to save cats")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
